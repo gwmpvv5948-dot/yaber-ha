@@ -1,6 +1,6 @@
 # Yaber Local 0.2.0
 
-Lokale Entwicklungsversion für den Yaber mit Android-Modellkennung NL5H00X und englischem Abschaltdialog. Andere Modelle und Firmwarestände sind nicht bestätigt.
+Integration für den Yaber mit Android-Modellkennung NL5H00X und englischem Abschaltdialog. Andere Modelle und Firmwarestände sind nicht bestätigt.
 
 ## Einrichtung
 
@@ -40,7 +40,7 @@ Die Tasten für Bildgröße, Projektionsrichtung, Motorfokus und manuelle Bildko
 
 Im Home-Assistant-Python-Umfeld mit installiertem adb-shell 0.4.4 im Projektverzeichnis `python3 -m unittest discover -s tests -v` ausführen. Die Tests simulieren ADB.
 
-Die GitHub-Metadaten sind für dieses Repository gesetzt. Die HACS-Validierung steht noch aus.
+Die GitHub-Metadaten sind für dieses Repository gesetzt. Die [HACS-Prüfung](../../actions/workflows/validate.yml) läuft bei jedem Push auf `main`.
 
 ## Beispiel für die Streaming-Steuerung
 

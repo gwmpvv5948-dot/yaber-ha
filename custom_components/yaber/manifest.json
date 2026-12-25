@@ -7,9 +7,9 @@
   "config_flow": true,
   "documentation": "https://github.com/gwmpvv5948-dot/yaber-ha",
   "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/gwmpvv5948-dot/yaber-ha/issues",
   "requirements": [
     "adb-shell==0.4.4"
   ],
-  "version": "0.2.0",
-  "issue_tracker": "https://github.com/gwmpvv5948-dot/yaber-ha/issues"
+  "version": "0.2.0"
 }
