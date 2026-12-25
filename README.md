@@ -40,8 +40,12 @@ Die Tasten für Bildgröße, Projektionsrichtung, Motorfokus und manuelle Bildko
 
 Im Home-Assistant-Python-Umfeld mit installiertem adb-shell 0.4.4 im Projektverzeichnis `python3 -m unittest discover -s tests -v` ausführen. Die Tests simulieren ADB.
 
-Die GitHub-Metadaten sind für dieses Repository gesetzt. Die [HACS-Prüfung](../../actions/workflows/validate.yml) läuft bei jedem Push auf `main`.
+Die GitHub-Metadaten sind für dieses Repository gesetzt. Die [HACS-Prüfung](https://github.com/gwmpvv5948-dot/yaber-ha/actions/workflows/validate.yml) läuft bei jedem Push auf `main`.
 
 ## Beispiel für die Streaming-Steuerung
 
 [Die beiden HA-Skripte](examples/scripts.json) zeigen die HDMI-Auswahl mit Signalprüfung und das Abschalten mit Abkühlzeit und Leistungskontrolle. Die Beispiele enthalten anlagenspezifische Abhängigkeiten. Vor dem Einsatz die Gerätekennungen, SofaBaton-Befehle, Hilfsentitäten, das MQTT-Topic und die Leistungsgrenze an die eigene Anlage anpassen. Das separat aufgerufene Skript für Leinwand und Rollos ist installationsabhängig und hier nicht enthalten.
+
+## Lizenz
+
+[MIT](LICENSE)
