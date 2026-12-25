@@ -1,0 +1,586 @@
+{
+  "wohnzimmer_projektor": {
+    "alias": "Wohnzimmer Projektor",
+    "mode": "queued",
+    "sequence": [
+      {
+        "if": "{{ is_state('select.sofabaton_activity','Beamer') and is_state('switch.tasmota_tv2_beamer','on') and is_state('input_boolean.wz_tv2_abschaltsperre','on') }}",
+        "then": [
+          {
+            "variables": {
+              "ab": "{{ as_timestamp(now()) }}"
+            }
+          },
+          {
+            "wait_for_trigger": [
+              {
+                "trigger": "mqtt",
+                "topic": "tele/tasmota_EXAMPLE/SENSOR"
+              }
+            ],
+            "timeout": 45,
+            "continue_on_timeout": true
+          },
+          {
+            "variables": {
+              "watt": "{{ wait.trigger.payload_json.ENERGY.Power | default(-1) if wait.completed and wait.trigger.payload_json is defined and wait.trigger.payload_json.ENERGY is defined else -1 }}"
+            }
+          },
+          {
+            "delay": 1
+          },
+          {
+            "variables": {
+              "ha_watt": "{{ states('sensor.tasmota_tv_4er_energy_power') }}",
+              "frisch": "{{ wait.completed and 1.5 < as_timestamp(now()) - ab < 48 and as_timestamp(states.sensor.tasmota_tv_4er_energy_power.last_updated) > ab - 40 }}"
+            }
+          },
+          {
+            "condition": "template",
+            "value_template": "{{ is_state('select.sofabaton_activity','Beamer') and is_state('switch.tasmota_tv2_beamer','on') and is_state('input_boolean.wz_tv2_abschaltsperre','on') }}"
+          },
+          {
+            "if": "{{ 0 < (watt | float(-1)) < 90 and 0 < (ha_watt | float(-1)) < 90 and frisch }}",
+            "then": [
+              {
+                "action": "remote.send_command",
+                "target": {
+                  "entity_id": "remote.sofabaton_remote"
+                },
+                "data": {
+                  "device": "5",
+                  "command": "1"
+                }
+              },
+              {
+                "action": "input_boolean.turn_off",
+                "target": {
+                  "entity_id": "input_boolean.wz_tv2_abschaltsperre"
+                }
+              },
+              {
+                "action": "persistent_notification.dismiss",
+                "data": {
+                  "notification_id": "wz_tv2_abschaltschutz"
+                }
+              },
+              {
+                "action": "remote.send_command",
+                "target": {
+                  "entity_id": "remote.sofabaton_remote"
+                },
+                "data": {
+                  "device": "4",
+                  "command": "37"
+                }
+              },
+              {
+                "action": "script.wohnzimmer_bildwand_und_rollos"
+              },
+              {
+                "delay": 30
+              }
+            ],
+            "else": [
+              {
+                "action": "persistent_notification.create",
+                "data": {
+                  "notification_id": "wz_tv2_abschaltschutz",
+                  "title": "Yaber – Betriebszustand prüfen",
+                  "message": "TV 2 ist noch an. Die Gesamtleistung bestätigt keinen Standby. Falls der Yaber dunkel bleibt, nach vollständiger Abkühlung manuell einschalten und das Apple-TV-Makro starten."
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "if": "{{ is_state('select.sofabaton_activity','Beamer') and is_state('switch.tasmota_tv2_beamer','off') }}",
+        "then": [
+          {
+            "action": "switch.turn_on",
+            "target": {
+              "entity_id": "switch.tasmota_tv2_beamer"
+            }
+          },
+          {
+            "wait_template": "{{ is_state('switch.tasmota_tv2_beamer','on') }}",
+            "timeout": 15,
+            "continue_on_timeout": false
+          },
+          {
+            "action": "input_boolean.turn_off",
+            "target": {
+              "entity_id": "input_boolean.wz_tv2_abschaltsperre"
+            }
+          },
+          {
+            "action": "persistent_notification.dismiss",
+            "data": {
+              "notification_id": "wz_tv2_abschaltschutz"
+            }
+          },
+          {
+            "delay": 10
+          },
+          {
+            "condition": "template",
+            "value_template": "{{ is_state('select.sofabaton_activity','Beamer') }}"
+          },
+          {
+            "action": "remote.send_command",
+            "target": {
+              "entity_id": "remote.sofabaton_remote"
+            },
+            "data": {
+              "device": "5",
+              "command": "1"
+            }
+          },
+          {
+            "action": "remote.send_command",
+            "target": {
+              "entity_id": "remote.sofabaton_remote"
+            },
+            "data": {
+              "device": "4",
+              "command": "37"
+            }
+          },
+          {
+            "action": "script.wohnzimmer_bildwand_und_rollos"
+          },
+          {
+            "delay": 30
+          }
+        ]
+      },
+      {
+        "if": "{{ states('select.sofabaton_activity') in ['WZ Sonos','Plattenspieler','Powered Off'] and is_state('switch.tasmota_tv2_beamer','on') }}",
+        "then": [
+          {
+            "if": "{{ not is_state('input_boolean.wz_tv2_abschaltsperre','off') }}",
+            "then": [
+              {
+                "stop": "TV 2 gesperrt. Kein weiterer Power-Toggle."
+              }
+            ]
+          },
+          {
+            "action": "input_boolean.turn_on",
+            "target": {
+              "entity_id": "input_boolean.wz_tv2_abschaltsperre"
+            }
+          },
+          {
+            "action": "script.wohnzimmer_bildwand_und_rollos"
+          },
+          {
+            "action": "homeassistant.update_entity",
+            "target": {
+              "entity_id": "binary_sensor.yaber_projektor_adb"
+            },
+            "continue_on_error": true
+          },
+          {
+            "condition": "template",
+            "value_template": "{{ states('select.sofabaton_activity') in ['WZ Sonos','Plattenspieler','Powered Off'] and is_state('switch.tasmota_tv2_beamer','on') }}"
+          },
+          {
+            "if": "{{ is_state('binary_sensor.yaber_projektor_adb','on') }}",
+            "then": [
+              {
+                "action": "media_player.turn_off",
+                "target": {
+                  "entity_id": "media_player.yaber_projektor"
+                },
+                "continue_on_error": true
+              }
+            ]
+          },
+          {
+            "delay": 40
+          },
+          {
+            "variables": {
+              "ab": "{{ as_timestamp(now()) }}"
+            }
+          },
+          {
+            "wait_for_trigger": [
+              {
+                "trigger": "mqtt",
+                "topic": "tele/tasmota_EXAMPLE/SENSOR"
+              }
+            ],
+            "timeout": 45,
+            "continue_on_timeout": true
+          },
+          {
+            "variables": {
+              "watt": "{{ wait.trigger.payload_json.ENERGY.Power | default(-1) if wait.completed and wait.trigger.payload_json is defined and wait.trigger.payload_json.ENERGY is defined else -1 }}"
+            }
+          },
+          {
+            "delay": 1
+          },
+          {
+            "variables": {
+              "ha_watt": "{{ states('sensor.tasmota_tv_4er_energy_power') }}",
+              "frisch": "{{ wait.completed and 1.5 < as_timestamp(now()) - ab < 48 and as_timestamp(states.sensor.tasmota_tv_4er_energy_power.last_updated) > ab - 40 }}"
+            }
+          },
+          {
+            "if": "{{ is_state('binary_sensor.yaber_projektor_adb','off') and (0 < (watt | float(-1)) < 90 and 0 < (ha_watt | float(-1)) < 90 and frisch) and is_state('switch.tasmota_tv2_beamer','on') and states('select.sofabaton_activity') in ['WZ Sonos','Plattenspieler','Powered Off'] and as_timestamp(states.switch.tasmota_tv2_beamer.last_changed) < ab - 40 }}",
+            "then": [
+              {
+                "action": "switch.turn_off",
+                "target": {
+                  "entity_id": "switch.tasmota_tv2_beamer"
+                }
+              },
+              {
+                "action": "input_boolean.turn_off",
+                "target": {
+                  "entity_id": "input_boolean.wz_tv2_abschaltsperre"
+                }
+              },
+              {
+                "action": "persistent_notification.dismiss",
+                "data": {
+                  "notification_id": "wz_tv2_abschaltschutz"
+                }
+              }
+            ],
+            "else": [
+              {
+                "action": "persistent_notification.create",
+                "data": {
+                  "notification_id": "wz_tv2_abschaltschutz",
+                  "title": "Wohnzimmer – TV 2 bleibt eingeschaltet",
+                  "message": "Keine sichere Freigabe nach der Abkühlzeit. {{ 'Leiste ' ~ watt ~ ' W, HA ' ~ ha_watt ~ ' W.' if watt|float(-1)>0 else 'Keine gültige Leistungsmeldung.' }} Erforderlich sind aktuelle Werte unter 90 W und ein beendetes Streaming. Beamer und Lüfter prüfen. Erst nach vollständiger Abkühlung TV 2 manuell ausschalten."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "wohnzimmer_apple_tv": {
+    "alias": "Wohnzimmer Apple TV",
+    "mode": "single",
+    "sequence": [
+      {
+        "condition": "template",
+        "value_template": "{{ is_state('select.sofabaton_activity','Beamer') }}"
+      },
+      {
+        "wait_template": "{{ is_state('script.wohnzimmer_projektor','off') or not is_state('select.sofabaton_activity','Beamer') }}",
+        "timeout": 160,
+        "continue_on_timeout": false
+      },
+      {
+        "condition": "template",
+        "value_template": "{{ is_state('select.sofabaton_activity','Beamer') and is_state('switch.tasmota_tv_1','on') and is_state('switch.pioneer','on') and is_state('binary_sensor.sofabaton_hub_connected','on') and is_state('binary_sensor.sofabaton_app_connected','off') and is_state('switch.tasmota_tv2_beamer','on') }}"
+      },
+      {
+        "if": "{{ not (automatisch | default(false)) }}",
+        "then": [
+          {
+            "action": "remote.send_command",
+            "target": {
+              "entity_id": "remote.sofabaton_remote"
+            },
+            "data": {
+              "device": "4",
+              "command": "37"
+            }
+          }
+        ]
+      },
+      {
+        "if": "{{ not is_state_attr('media_player.pioneer_vsx_920_main_zone','source','HDMI 1') }}",
+        "then": [
+          {
+            "action": "media_player.select_source",
+            "target": {
+              "entity_id": "media_player.pioneer_vsx_920_main_zone"
+            },
+            "data": {
+              "source": "HDMI 1"
+            }
+          },
+          {
+            "wait_template": "{{ is_state_attr('media_player.pioneer_vsx_920_main_zone','source','HDMI 1') }}",
+            "timeout": 12,
+            "continue_on_timeout": false
+          }
+        ]
+      },
+      {
+        "if": "{{ not (automatisch | default(false)) }}",
+        "then": [
+          {
+            "delay": 2
+          },
+          {
+            "condition": "template",
+            "value_template": "{{ is_state('select.sofabaton_activity','Beamer') and is_state('switch.tasmota_tv_1','on') and is_state('switch.pioneer','on') and is_state('binary_sensor.sofabaton_hub_connected','on') and is_state('binary_sensor.sofabaton_app_connected','off') and is_state('switch.tasmota_tv2_beamer','on') }}"
+          },
+          {
+            "action": "media_player.select_sound_mode",
+            "target": {
+              "entity_id": "media_player.pioneer_vsx_920_main_zone"
+            },
+            "data": {
+              "sound_mode": "{{ 'AUTO SURROUND' if is_state('binary_sensor.pioneer_vsx_920_input_multichannel','on') else 'PRO LOGIC2 MOVIE' }}"
+            }
+          }
+        ]
+      },
+      {
+        "if": "{{ automatisch | default(false) }}",
+        "then": [
+          {
+            "delay": "{{ [0, 32 - (as_timestamp(now()) - as_timestamp(states['select.sofabaton_activity'].last_changed)) | int] | max }}"
+          },
+          {
+            "condition": "template",
+            "value_template": "{{ is_state('select.sofabaton_activity','Beamer') and is_state('switch.tasmota_tv_1','on') and is_state('switch.pioneer','on') and is_state('binary_sensor.sofabaton_hub_connected','on') and is_state('binary_sensor.sofabaton_app_connected','off') and is_state('switch.tasmota_tv2_beamer','on') }}"
+          }
+        ]
+      },
+      {
+        "variables": {
+          "video": {}
+        }
+      },
+      {
+        "repeat": {
+          "sequence": [
+            {
+              "condition": "template",
+              "value_template": "{{ is_state('select.sofabaton_activity','Beamer') and is_state('switch.tasmota_tv_1','on') and is_state('switch.pioneer','on') and is_state('binary_sensor.sofabaton_hub_connected','on') and is_state('binary_sensor.sofabaton_app_connected','off') and is_state('switch.tasmota_tv2_beamer','on') and is_state_attr('media_player.pioneer_vsx_920_main_zone','source','HDMI 1') }}"
+            },
+            {
+              "variables": {
+                "video": {}
+              }
+            },
+            {
+              "action": "pioneer_async.send_command",
+              "target": {
+                "entity_id": "media_player.pioneer_vsx_920_main_zone"
+              },
+              "data": {
+                "command": "query_basic_video_information",
+                "wait_for_response": true
+              },
+              "response_variable": "video",
+              "continue_on_error": true
+            },
+            {
+              "if": "{{ not (((video | default({},true)).get('media_player.pioneer_vsx_920_main_zone','') | string | regex_match('^VST4(0[1-9]|1[0-7])')) and is_state_attr('media_player.pioneer_vsx_920_main_zone','source','HDMI 1')) and repeat.index < 9 }}",
+              "then": [
+                {
+                  "if": "{{ repeat.index in [2,6] }}",
+                  "then": [
+                    {
+                      "condition": "template",
+                      "value_template": "{{ is_state('select.sofabaton_activity','Beamer') and is_state('switch.tasmota_tv_1','on') and is_state('switch.pioneer','on') and is_state('binary_sensor.sofabaton_hub_connected','on') and is_state('binary_sensor.sofabaton_app_connected','off') and is_state('switch.tasmota_tv2_beamer','on') }}"
+                    },
+                    {
+                      "action": "remote.send_command",
+                      "target": {
+                        "entity_id": "remote.sofabaton_remote"
+                      },
+                      "data": {
+                        "device": "4",
+                        "command": "37"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "delay": 4
+                }
+              ]
+            }
+          ],
+          "until": [
+            {
+              "condition": "template",
+              "value_template": "{{ repeat.index >= 9 or (((video | default({},true)).get('media_player.pioneer_vsx_920_main_zone','') | string | regex_match('^VST4(0[1-9]|1[0-7])')) and is_state_attr('media_player.pioneer_vsx_920_main_zone','source','HDMI 1')) }}"
+            }
+          ]
+        }
+      },
+      {
+        "condition": "template",
+        "value_template": "{{ is_state('select.sofabaton_activity','Beamer') and is_state('switch.tasmota_tv_1','on') and is_state('switch.pioneer','on') and is_state('binary_sensor.sofabaton_hub_connected','on') and is_state('binary_sensor.sofabaton_app_connected','off') and is_state('switch.tasmota_tv2_beamer','on') }}"
+      },
+      {
+        "if": "{{ not (((video | default({},true)).get('media_player.pioneer_vsx_920_main_zone','') | string | regex_match('^VST4(0[1-9]|1[0-7])')) and is_state_attr('media_player.pioneer_vsx_920_main_zone','source','HDMI 1')) }}",
+        "then": [
+          {
+            "action": "persistent_notification.create",
+            "data": {
+              "title": "Wohnzimmer – HDMI 1",
+              "message": "Kein aktuelles HDMI-Signal vom Pioneer. Quelle am Yaber nicht umgeschaltet. Apple TV und Verkabelung prüfen.",
+              "notification_id": "wohnzimmer_hdmi"
+            }
+          },
+          {
+            "stop": "Kein Videosignal"
+          }
+        ]
+      },
+      {
+        "delay": 2
+      },
+      {
+        "condition": "template",
+        "value_template": "{{ is_state('select.sofabaton_activity','Beamer') and is_state('switch.tasmota_tv_1','on') and is_state('switch.pioneer','on') and is_state('binary_sensor.sofabaton_hub_connected','on') and is_state('binary_sensor.sofabaton_app_connected','off') and is_state('switch.tasmota_tv2_beamer','on') and is_state_attr('media_player.pioneer_vsx_920_main_zone','source','HDMI 1') }}"
+      },
+      {
+        "variables": {
+          "video": {}
+        }
+      },
+      {
+        "action": "pioneer_async.send_command",
+        "target": {
+          "entity_id": "media_player.pioneer_vsx_920_main_zone"
+        },
+        "data": {
+          "command": "query_basic_video_information",
+          "wait_for_response": true
+        },
+        "response_variable": "video",
+        "continue_on_error": true
+      },
+      {
+        "if": "{{ not (((video | default({},true)).get('media_player.pioneer_vsx_920_main_zone','') | string | regex_match('^VST4(0[1-9]|1[0-7])')) and is_state_attr('media_player.pioneer_vsx_920_main_zone','source','HDMI 1')) }}",
+        "then": [
+          {
+            "action": "persistent_notification.create",
+            "data": {
+              "title": "Wohnzimmer – HDMI 1",
+              "message": "Kein aktuelles HDMI-Signal vom Pioneer. Quelle am Yaber nicht umgeschaltet. Apple TV und Verkabelung prüfen.",
+              "notification_id": "wohnzimmer_hdmi"
+            }
+          },
+          {
+            "stop": "Kein Videosignal"
+          }
+        ]
+      },
+      {
+        "repeat": {
+          "sequence": [
+            {
+              "condition": "template",
+              "value_template": "{{ is_state('select.sofabaton_activity','Beamer') and is_state('switch.tasmota_tv_1','on') and is_state('switch.pioneer','on') and is_state('binary_sensor.sofabaton_hub_connected','on') and is_state('binary_sensor.sofabaton_app_connected','off') and is_state('switch.tasmota_tv2_beamer','on') and is_state_attr('media_player.pioneer_vsx_920_main_zone','source','HDMI 1') }}"
+            },
+            {
+              "action": "homeassistant.update_entity",
+              "target": {
+                "entity_id": "binary_sensor.yaber_projektor_adb"
+              },
+              "continue_on_error": true
+            },
+            {
+              "wait_template": "{{ is_state('binary_sensor.yaber_projektor_adb','on') or not is_state('select.sofabaton_activity','Beamer') }}",
+              "timeout": 22,
+              "continue_on_timeout": true
+            },
+            {
+              "condition": "template",
+              "value_template": "{{ is_state('select.sofabaton_activity','Beamer') and is_state('switch.tasmota_tv_1','on') and is_state('switch.pioneer','on') and is_state('binary_sensor.sofabaton_hub_connected','on') and is_state('binary_sensor.sofabaton_app_connected','off') and is_state('switch.tasmota_tv2_beamer','on') and is_state_attr('media_player.pioneer_vsx_920_main_zone','source','HDMI 1') }}"
+            },
+            {
+              "variables": {
+                "angefordert": "{{ as_timestamp(now()) }}"
+              }
+            },
+            {
+              "if": "{{ is_state('binary_sensor.yaber_projektor_adb','on') }}",
+              "then": [
+                {
+                  "action": "select.select_option",
+                  "target": {
+                    "entity_id": "select.yaber_projektor_eingang"
+                  },
+                  "data": {
+                    "option": "HDMI 1"
+                  },
+                  "continue_on_error": true
+                },
+                {
+                  "action": "homeassistant.update_entity",
+                  "target": {
+                    "entity_id": "binary_sensor.yaber_projektor_adb"
+                  },
+                  "continue_on_error": true
+                },
+                {
+                  "wait_template": "{{ (is_state('binary_sensor.yaber_projektor_adb','on') and is_state('select.yaber_projektor_eingang','HDMI 1') and is_state('binary_sensor.yaber_projektor_hdmi_1_videosignal','on') and as_timestamp(states.binary_sensor.yaber_projektor_hdmi_1_videosignal.last_reported,0) >= angefordert | float) or not is_state('select.sofabaton_activity','Beamer') }}",
+                  "timeout": 8,
+                  "continue_on_timeout": true
+                }
+              ]
+            },
+            {
+              "condition": "template",
+              "value_template": "{{ is_state('select.sofabaton_activity','Beamer') and is_state('switch.tasmota_tv_1','on') and is_state('switch.pioneer','on') and is_state('binary_sensor.sofabaton_hub_connected','on') and is_state('binary_sensor.sofabaton_app_connected','off') and is_state('switch.tasmota_tv2_beamer','on') and is_state_attr('media_player.pioneer_vsx_920_main_zone','source','HDMI 1') }}"
+            },
+            {
+              "if": "{{ is_state('binary_sensor.yaber_projektor_adb','on') and is_state('select.yaber_projektor_eingang','HDMI 1') and is_state('binary_sensor.yaber_projektor_hdmi_1_videosignal','on') and as_timestamp(states.binary_sensor.yaber_projektor_hdmi_1_videosignal.last_reported,0) >= angefordert | float }}",
+              "then": [
+                {
+                  "action": "input_boolean.turn_off",
+                  "target": {
+                    "entity_id": "input_boolean.wz_tv2_abschaltsperre"
+                  }
+                },
+                {
+                  "action": "persistent_notification.dismiss",
+                  "data": {
+                    "notification_id": "wz_tv2_abschaltschutz"
+                  }
+                },
+                {
+                  "action": "persistent_notification.dismiss",
+                  "data": {
+                    "notification_id": "wohnzimmer_hdmi"
+                  }
+                },
+                {
+                  "stop": "Yaber HDMI 1 mit Bild bestätigt"
+                }
+              ]
+            },
+            {
+              "if": "{{ repeat.index == 2 }}",
+              "then": [
+                {
+                  "action": "persistent_notification.create",
+                  "data": {
+                    "notification_id": "wohnzimmer_hdmi",
+                    "title": "Yaber – HDMI 1 nicht bestätigt",
+                    "message": "Pioneer liefert Video. Yaber-Verbindung {{ states('binary_sensor.yaber_projektor_adb') }}, Eingang {{ states('select.yaber_projektor_eingang') }}, Signal {{ states('binary_sensor.yaber_projektor_hdmi_1_videosignal') }}. WLAN und Eingang prüfen."
+                  }
+                }
+              ]
+            },
+            {
+              "delay": 2
+            }
+          ],
+          "count": 2
+        }
+      }
+    ]
+  }
+}

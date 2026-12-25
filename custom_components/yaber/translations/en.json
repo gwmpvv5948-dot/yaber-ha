@@ -1,0 +1,27 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Offline setup allowed. Model NL5H00X is checked upon connection. Scripts run all configured actions. The shutdown script replaces direct ADB shutdown.",
+        "data": {
+          "host": "IPv4",
+          "start": "Start script",
+          "stop": "Shutdown script"
+        }
+      },
+      "reconfigure": {
+        "description": "Offline setup allowed. Model NL5H00X is checked upon connection. Scripts run all configured actions. The shutdown script replaces direct ADB shutdown.",
+        "data": {
+          "start": "Start script",
+          "stop": "Shutdown script"
+        }
+      }
+    },
+    "error": {
+      "invalid_host": "Private IPv4 required"
+    },
+    "abort": {
+      "already_configured": "Already configured"
+    }
+  }
+}

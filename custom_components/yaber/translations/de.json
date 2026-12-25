@@ -1,0 +1,27 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "description": "Einrichtung auch offline möglich. Das Modell NL5H00X wird bei Verbindung geprüft. Skripte führen alle darin enthaltenen Aktionen aus. Das Aus-Skript ersetzt die direkte ADB-Abschaltung.",
+        "data": {
+          "host": "IPv4",
+          "start": "Einschalt-Skript",
+          "stop": "Abschalt-Skript"
+        }
+      },
+      "reconfigure": {
+        "description": "Einrichtung auch offline möglich. Das Modell NL5H00X wird bei Verbindung geprüft. Skripte führen alle darin enthaltenen Aktionen aus. Das Aus-Skript ersetzt die direkte ADB-Abschaltung.",
+        "data": {
+          "start": "Einschalt-Skript",
+          "stop": "Abschalt-Skript"
+        }
+      }
+    },
+    "error": {
+      "invalid_host": "Private IPv4-Adresse erforderlich"
+    },
+    "abort": {
+      "already_configured": "Bereits eingerichtet"
+    }
+  }
+}
