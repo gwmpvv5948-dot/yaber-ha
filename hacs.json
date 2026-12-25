@@ -1,1 +1,5 @@
-{"name":"Yaber Local","homeassistant":"2025.6.0"}
+{
+  "name": "Yaber Local",
+  "homeassistant": "2025.6.0",
+  "render_readme": true
+}

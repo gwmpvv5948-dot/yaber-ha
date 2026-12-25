@@ -1,3 +1,5 @@
+<img src="https://raw.githubusercontent.com/gwmpvv5948-dot/yaber-ha/main/custom_components/yaber/brand/icon.png" width="96" height="96" alt="Yaber Local Projektor">
+
 # Yaber Local 0.2.0
 
 Integration für den Yaber mit Android-Modellkennung NL5H00X und englischem Abschaltdialog. Andere Modelle und Firmwarestände sind nicht bestätigt.
